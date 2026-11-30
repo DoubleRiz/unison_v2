@@ -15,6 +15,7 @@ import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
 import AdvancedSearch from './components/AdvancedSearch';
 import HelpPage from './components/HelpPage';
+import ContactPage from './components/ContactPage';
 import ChordDictionary from './components/tools/ChordDictionary';
 import ChordProgressions from './components/tools/ChordProgressions';
 import BottomNav from './components/BottomNav';
@@ -50,7 +51,7 @@ const App: React.FC = () => {
   
   // Navigation & UI State
   const [currentSongId, setCurrentSongId] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<'landing' | 'main' | 'editor' | 'profile' | 'setlists' | 'groups' | 'search' | 'help' | 'chord-dictionary' | 'progressions' | 'email-confirmed' | 'reset-password' | 'changelog'>('landing');
+  const [currentView, setCurrentView] = useState<'landing' | 'main' | 'editor' | 'profile' | 'setlists' | 'groups' | 'search' | 'help' | 'contact' | 'chord-dictionary' | 'progressions' | 'email-confirmed' | 'reset-password' | 'changelog'>('landing');
   const [initialSearchQuery, setInitialSearchQuery] = useState('');
   const [libraryFilter, setLibraryFilter] = useState<'all' | 'favorites'>('all');
   const [transpose, setTranspose] = useState(0);
@@ -329,7 +330,11 @@ const App: React.FC = () => {
     }
 
     if (currentView === 'help') {
-      return <HelpPage onBack={() => setCurrentView(session ? 'main' : 'landing')} />;
+      return <HelpPage onBack={() => setCurrentView(session ? 'main' : 'landing')} onContact={() => setCurrentView('contact')} />;
+    }
+
+    if (currentView === 'contact') {
+      return <ContactPage key={session?.user?.id || 'anon'} userEmail={session?.user?.email} connected={!!session} />;
     }
 
     if (currentView === 'changelog') {
@@ -364,7 +369,7 @@ const App: React.FC = () => {
     }
 
     if (currentView === 'profile') {
-      return session ? <Profile user={session.user} songs={songs} groupsCount={groups.length} theme={theme} onThemeChange={(t) => { if (t !== theme) toggleTheme(); }} onSignOut={handleSignOut} onNavigateToGroups={() => setCurrentView('groups')} /> : <AuthRequiredState title="Votre profil" desc="Créez un compte pour gérer votre profil, suivre votre répertoire et le retrouver sur tous vos appareils." />;
+      return session ? <Profile user={session.user} songs={songs} groupsCount={groups.length} theme={theme} onThemeChange={(t) => { if (t !== theme) toggleTheme(); }} onSignOut={handleSignOut} onNavigateToGroups={() => setCurrentView('groups')} onNavigateToContact={() => setCurrentView('contact')} /> : <AuthRequiredState title="Votre profil" desc="Créez un compte pour gérer votre profil, suivre votre répertoire et le retrouver sur tous vos appareils." />;
     }
 
     if (currentView === 'setlists') {
@@ -570,6 +575,13 @@ const App: React.FC = () => {
                 className="text-slate-500 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100 underline-offset-[3px] hover:underline"
               >
                 Nouveautés v1.0.0
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('contact')}
+                className="text-slate-500 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100 underline-offset-[3px] hover:underline"
+              >
+                Contact
               </button>
               <a
                 href="https://east-motorcycle-1da.notion.site/Unison-le-guide-3321b961f5818087b54be8e98023bf67?source=copy_link"

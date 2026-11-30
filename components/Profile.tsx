@@ -14,6 +14,7 @@ interface ProfileProps {
   onThemeChange?: (theme: 'light' | 'dark') => void;
   onSignOut?: () => void;
   onNavigateToGroups?: () => void;
+  onNavigateToContact?: () => void;
 }
 
 const cellCls = [
@@ -30,7 +31,7 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; index: number }> =
   </div>
 );
 
-const Profile: React.FC<ProfileProps> = ({ user, songs, groupsCount, theme, onThemeChange, onSignOut, onNavigateToGroups }) => {
+const Profile: React.FC<ProfileProps> = ({ user, songs, groupsCount, theme, onThemeChange, onSignOut, onNavigateToGroups, onNavigateToContact }) => {
   const initialName = user.user_metadata?.full_name || '';
   const [username, setUsername] = useState(initialName);
   const [savedName, setSavedName] = useState(initialName);
@@ -160,6 +161,12 @@ const Profile: React.FC<ProfileProps> = ({ user, songs, groupsCount, theme, onTh
                 className="self-start"
                 options={[{ value: 'light', label: 'Clair' }, { value: 'dark', label: 'Sombre' }]}
               />
+            </div>
+          )}
+          {onNavigateToContact && (
+            <div className="flex flex-col gap-2.5 pt-4 border-t border-slate-200 dark:border-slate-800">
+              <span className={labelCls}>Une question, un bug, une idée ?</span>
+              <button type="button" onClick={onNavigateToContact} className={secondaryBtn + ' self-start'}>Nous écrire</button>
             </div>
           )}
           {onSignOut && (

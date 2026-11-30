@@ -290,6 +290,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onSelectSong, onNavigate, onO
           <button type="button" onClick={() => onNavigate('changelog')} className="text-slate-600 dark:text-slate-400 underline underline-offset-[3px] decoration-1">Nouveautés</button>
           <button type="button" onClick={() => onNavigate('help')} className="text-slate-600 dark:text-slate-400 underline underline-offset-[3px] decoration-1">Aide</button>
           <button type="button" onClick={() => onNavigate('contact')} className="text-slate-600 dark:text-slate-400 underline underline-offset-[3px] decoration-1">Contact</button>
+          <button type="button" onClick={() => onNavigate('privacy')} className="text-slate-600 dark:text-slate-400 underline underline-offset-[3px] decoration-1">Confidentialité</button>
+          <button type="button" onClick={() => onNavigate('legal')} className="text-slate-600 dark:text-slate-400 underline underline-offset-[3px] decoration-1">Mentions légales</button>
         </div>
       </footer>
     </div>

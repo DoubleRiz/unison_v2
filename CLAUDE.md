@@ -13,13 +13,13 @@
 
 - **React 19** + **TypeScript** + **Vite 6**
 - **Supabase** : authentification (email/password) + base de données PostgreSQL
-- **Tailwind CSS** : thème clair/sombre (classes `dark:`)
+- **Tailwind CSS 3** (compilé via PostCSS : `tailwind.config.js`, `index.css` ; aucun CDN) : thème clair/sombre (classes `dark:`)
 - **jsPDF** : export PDF des setlists
 - Dev server : `npm run dev` → port 3000
 
 ### Navigation
 Pas de router — navigation par état `currentView` dans `App.tsx` (type union string).
-Vues disponibles : `landing` (page marketing si déconnecté, `HomeDashboard` si connecté) `| main | editor | profile | setlists | groups | search | help | contact | chord-dictionary | progressions | email-confirmed | reset-password`
+Vues disponibles : `landing` (page marketing si déconnecté, `HomeDashboard` si connecté) `| main | editor | profile | setlists | groups | search | help | contact | privacy | legal | chord-dictionary | progressions | email-confirmed | reset-password`
 
 ### Structure des fichiers
 ```
@@ -37,6 +37,8 @@ components/
   GroupManager.tsx         # Gestion des groupes/bands et invitations
   LandingPage.tsx          # Page d'accueil non-connectée (plein écran, sans sidebar)
   ContactPage.tsx          # Formulaire de contact (contact, bug, évolution) → lib/contact.ts → webhook n8n
+  LegalPage.tsx            # Politique de confidentialité et mentions légales (vues privacy / legal)
+  AccountData.tsx          # Export des données et suppression du compte (Profil) → lib/account.ts
   HomeDashboard.tsx        # Accueil connecté (dernières chansons, setlists, favoris)
   ui/                      # Brand.tsx (logo, badges), styles.ts (classes partagées), Segmented.tsx, Modal.tsx
   tools/
@@ -46,8 +48,8 @@ components/
 
 ### Design system (refonte graphique)
 Maquettes de référence : canvas « Unison, maquettes des pages » (claude.ai artifact).
-- **Typo** : Red Hat Display (titres, `font-display`), Red Hat Text (texte), Red Hat Mono (accords, tons, chiffres, `font-mono`)
-- **Couleurs** : les palettes Tailwind `slate` et `cyan` sont **remappées** dans `index.html` (`tailwind.config`) :
+- **Typo** (auto-hébergée via `@fontsource-variable`, aucune requête Google Fonts) : Red Hat Display (titres, `font-display`), Red Hat Text (texte), Red Hat Mono (accords, tons, chiffres, `font-mono`)
+- **Couleurs** : les palettes Tailwind `slate` et `cyan` sont **remappées** dans `tailwind.config.js` :
   - neutres chauds : `slate-100` #F1F2EE (fond), `slate-50`/`white` #FBFBF9 (surface), `slate-200` #D5D8D0 (filets), `ink` #16181D (texte)
   - sombre : `slate-950` #111318, `slate-900` #171A20, `slate-800` #2A2E36
   - accent : `cyan-600` #2440D6 (clair) / `cyan-400` #93A5FF (sombre), teinte `cyan-100` / `cyan-900`
@@ -79,9 +81,12 @@ Tables principales : `songs`, `favorites`, `setlists`, `setlist_songs`, `groups`
 ### Auth & accès
 - Connecté : possibilité de créer des chansons, setlists, groupes
 
+### RGPD
+Registre, sous-traitants et règles de suppression : `docs/rgpd.md`. Toute nouvelle donnée personnelle ou tout nouveau tiers doit y être ajouté, ainsi que dans `LegalPage.tsx` et les fonctions SQL `export_my_data` / `delete_my_account`.
+
 ## Conventions de développement
 
 - Composants en `React.FC` avec props typées via `interface`
-- Tout le styling via Tailwind (pas de fichiers CSS séparés)
+- Tout le styling via Tailwind (pas de fichiers CSS séparés, hors `index.css` qui charge Tailwind et les polices)
 - Pas de state manager global — état centralisé dans `App.tsx`, passé par props drilling
 - Appels Supabase directs dans les composants ou dans `useAppData` (pas de couche service)

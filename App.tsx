@@ -16,6 +16,7 @@ import LandingPage from './components/LandingPage';
 import AdvancedSearch from './components/AdvancedSearch';
 import HelpPage from './components/HelpPage';
 import ContactPage from './components/ContactPage';
+import LegalPage from './components/LegalPage';
 import ChordDictionary from './components/tools/ChordDictionary';
 import ChordProgressions from './components/tools/ChordProgressions';
 import BottomNav from './components/BottomNav';
@@ -33,6 +34,8 @@ import {
 } from 'lucide-react';
 import { LogoMark } from './components/ui/Brand';
 import { Toaster, notifyError } from './components/ui/Toast';
+import { Modal } from './components/ui/Modal';
+import { secondaryBtn } from './components/ui/styles';
 
 const App: React.FC = () => {
   const [session, setSession] = useState<any>(null);
@@ -51,12 +54,13 @@ const App: React.FC = () => {
   
   // Navigation & UI State
   const [currentSongId, setCurrentSongId] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<'landing' | 'main' | 'editor' | 'profile' | 'setlists' | 'groups' | 'search' | 'help' | 'contact' | 'chord-dictionary' | 'progressions' | 'email-confirmed' | 'reset-password' | 'changelog'>('landing');
+  const [currentView, setCurrentView] = useState<'landing' | 'main' | 'editor' | 'profile' | 'setlists' | 'groups' | 'search' | 'help' | 'contact' | 'privacy' | 'legal' | 'chord-dictionary' | 'progressions' | 'email-confirmed' | 'reset-password' | 'changelog'>('landing');
   const [initialSearchQuery, setInitialSearchQuery] = useState('');
   const [libraryFilter, setLibraryFilter] = useState<'all' | 'favorites'>('all');
   const [transpose, setTranspose] = useState(0);
   const [notationMode, setNotationMode] = useState<NotationMode>(NotationMode.LETTERS);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
   
   // Responsive State
   const [isMobile, setIsMobile] = useState(false);
@@ -247,6 +251,18 @@ const App: React.FC = () => {
     setCurrentView('landing');
   };
 
+  const handleAccountDeleted = () => {
+    setSession(null);
+    setCurrentSongId(null);
+    setCurrentView('landing');
+    setAccountDeleted(true);
+  };
+
+  const openPrivacyFromAuth = () => {
+    setShowAuthModal(false);
+    setCurrentView('privacy');
+  };
+
   const createNewSong = () => {
     if (!session) {
       setShowAuthModal(true);
@@ -337,6 +353,10 @@ const App: React.FC = () => {
       return <ContactPage key={session?.user?.id || 'anon'} userEmail={session?.user?.email} connected={!!session} />;
     }
 
+    if (currentView === 'privacy' || currentView === 'legal') {
+      return <LegalPage key={currentView} page={currentView} connected={!!session} onNavigate={setCurrentView} />;
+    }
+
     if (currentView === 'changelog') {
       return <ChangelogPage onBack={() => setCurrentView(session ? 'main' : 'landing')} />;
     }
@@ -369,7 +389,7 @@ const App: React.FC = () => {
     }
 
     if (currentView === 'profile') {
-      return session ? <Profile user={session.user} songs={songs} groupsCount={groups.length} theme={theme} onThemeChange={(t) => { if (t !== theme) toggleTheme(); }} onSignOut={handleSignOut} onNavigateToGroups={() => setCurrentView('groups')} onNavigateToContact={() => setCurrentView('contact')} /> : <AuthRequiredState title="Votre profil" desc="Créez un compte pour gérer votre profil, suivre votre répertoire et le retrouver sur tous vos appareils." />;
+      return session ? <Profile user={session.user} songs={songs} groupsCount={groups.length} theme={theme} onThemeChange={(t) => { if (t !== theme) toggleTheme(); }} onSignOut={handleSignOut} onNavigateToGroups={() => setCurrentView('groups')} onNavigateToContact={() => setCurrentView('contact')} onNavigateToPrivacy={() => setCurrentView('privacy')} onAccountDeleted={handleAccountDeleted} /> : <AuthRequiredState title="Votre profil" desc="Créez un compte pour gérer votre profil, suivre votre répertoire et le retrouver sur tous vos appareils." />;
     }
 
     if (currentView === 'setlists') {
@@ -496,8 +516,17 @@ const App: React.FC = () => {
   if (!session && currentView === 'landing') {
     return (
       <div className="h-screen overflow-y-auto bg-slate-100 dark:bg-slate-950">
-        {showAuthModal && <Auth onClose={() => setShowAuthModal(false)} />}
+        {showAuthModal && <Auth onClose={() => setShowAuthModal(false)} onOpenPrivacy={openPrivacyFromAuth} />}
         {installBanner}
+        {accountDeleted && (
+          <Modal
+            title="Compte supprimé"
+            onClose={() => setAccountDeleted(false)}
+            footer={<button type="button" autoFocus onClick={() => setAccountDeleted(false)} className={secondaryBtn}>Fermer</button>}
+          >
+            <p role="status" className="m-0">Votre compte et ses données ont été supprimés. Merci d'avoir joué avec Unison.</p>
+          </Modal>
+        )}
         <LandingPage
           theme={theme}
           toggleTheme={toggleTheme}
@@ -519,7 +548,7 @@ const App: React.FC = () => {
   return (
     <div className="flex h-screen bg-slate-100 dark:bg-slate-950 text-ink dark:text-slate-100 font-sans overflow-hidden transition-colors duration-300">
       
-      {showAuthModal && <Auth onClose={() => setShowAuthModal(false)} />}
+      {showAuthModal && <Auth onClose={() => setShowAuthModal(false)} onOpenPrivacy={openPrivacyFromAuth} />}
       {installBanner}
       <Toaster />
       
@@ -582,6 +611,20 @@ const App: React.FC = () => {
                 className="text-slate-500 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100 underline-offset-[3px] hover:underline"
               >
                 Contact
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('privacy')}
+                className="text-slate-500 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100 underline-offset-[3px] hover:underline"
+              >
+                Confidentialité
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('legal')}
+                className="text-slate-500 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100 underline-offset-[3px] hover:underline"
+              >
+                Mentions légales
               </button>
               <a
                 href="https://east-motorcycle-1da.notion.site/Unison-le-guide-3321b961f5818087b54be8e98023bf67?source=copy_link"

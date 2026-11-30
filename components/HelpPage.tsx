@@ -1,7 +1,9 @@
 import React from 'react';
+import { secondaryBtn } from './ui/styles';
 
 interface HelpPageProps {
   onBack: () => void;
+  onContact: () => void;
 }
 
 const SECTIONS = [
@@ -9,7 +11,8 @@ const SECTIONS = [
   { id: 'transposer', label: '2 · Transposition et degrés' },
   { id: 'setlists', label: '3 · Setlists' },
   { id: 'scene', label: '4 · Mode scène et défilement' },
-  { id: 'groupes', label: '5 · Groupes' }
+  { id: 'groupes', label: '5 · Groupes' },
+  { id: 'contact', label: '6 · Nous écrire' }
 ];
 
 const Code: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -27,7 +30,7 @@ const Seg: React.FC<{ c: string; l: string }> = ({ c, l }) => (
   </span>
 );
 
-const HelpPage: React.FC<HelpPageProps> = () => {
+const HelpPage: React.FC<HelpPageProps> = ({ onContact }) => {
   const [active, setActive] = React.useState('ecrire');
 
   const goTo = (id: string) => {
@@ -130,6 +133,14 @@ const HelpPage: React.FC<HelpPageProps> = () => {
             Une chanson rattachée à un groupe est visible par tous ses membres. Avec « Modifiable par le groupe », chacun peut corriger paroles et accords.
             Invitez un membre par son nom d'utilisateur depuis la page Groupes.
           </p>
+        </section>
+
+        <section id="contact" className="flex flex-col gap-3.5 scroll-mt-6">
+          <h2 className="m-0 font-display font-bold text-[28px]">6 · Nous écrire</h2>
+          <p className="m-0 text-slate-600 dark:text-slate-400 max-w-[40em]">
+            Une question, un bug à signaler, une évolution à proposer ?
+          </p>
+          <button type="button" onClick={onContact} className={secondaryBtn + ' self-start'}>Ouvrir le formulaire de contact</button>
         </section>
       </article>
     </div>

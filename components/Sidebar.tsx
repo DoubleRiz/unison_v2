@@ -159,6 +159,7 @@ const Sidebar: React.FC<SidebarProps> = ({
           <NavItem label="Dictionnaire d'accords" active={currentView === 'chord-dictionary'} onClick={() => onNavigate('chord-dictionary')} />
           <NavItem label="Progressions" active={currentView === 'progressions'} onClick={() => onNavigate('progressions')} />
           <NavItem label="Aide" active={currentView === 'help'} onClick={() => onNavigate('help')} />
+          <NavItem label="Contact" active={currentView === 'contact'} onClick={() => onNavigate('contact')} />
         </NavSection>
 
         <NavSection title="Groupes">

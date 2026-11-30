@@ -19,7 +19,7 @@
 
 ### Navigation
 Pas de router — navigation par état `currentView` dans `App.tsx` (type union string).
-Vues disponibles : `landing` (page marketing si déconnecté, `HomeDashboard` si connecté) `| main | editor | profile | setlists | groups | search | help | chord-dictionary | progressions | email-confirmed | reset-password`
+Vues disponibles : `landing` (page marketing si déconnecté, `HomeDashboard` si connecté) `| main | editor | profile | setlists | groups | search | help | contact | chord-dictionary | progressions | email-confirmed | reset-password`
 
 ### Structure des fichiers
 ```
@@ -36,6 +36,7 @@ components/
   SetlistEditor.tsx        # Éditeur de setlists avec export PDF
   GroupManager.tsx         # Gestion des groupes/bands et invitations
   LandingPage.tsx          # Page d'accueil non-connectée (plein écran, sans sidebar)
+  ContactPage.tsx          # Formulaire de contact (contact, bug, évolution) → lib/contact.ts → webhook n8n
   HomeDashboard.tsx        # Accueil connecté (dernières chansons, setlists, favoris)
   ui/                      # Brand.tsx (logo, badges), styles.ts (classes partagées), Segmented.tsx, Modal.tsx
   tools/

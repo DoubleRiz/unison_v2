@@ -47,7 +47,10 @@ const SongSheet: React.FC<SongSheetProps> = ({
 }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showVideo, setShowVideo] = useState(true);
+  // Fermée par défaut : YouTube n'est contacté qu'après un clic (RGPD).
+  // Lié à la chanson : l'accord donné pour une vidéo ne vaut pas pour la suivante.
+  const [videoSongId, setVideoSongId] = useState<string | null>(null);
+  const showVideo = videoSongId === song.id;
   const containerRef = useRef<HTMLDivElement>(null);
   
   // View Settings
@@ -219,7 +222,7 @@ const SongSheet: React.FC<SongSheetProps> = ({
     ];
     for (const pattern of patterns) {
       const match = url.match(pattern);
-      if (match) return `https://www.youtube.com/embed/${match[1]}`;
+      if (match) return `https://www.youtube-nocookie.com/embed/${match[1]}`;
     }
     return null;
   };
@@ -593,12 +596,15 @@ const SongSheet: React.FC<SongSheetProps> = ({
             <div>
               <button
                 type="button"
-                onClick={() => setShowVideo(v => !v)}
+                onClick={() => setVideoSongId(showVideo ? null : song.id)}
                 className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100 mb-2"
               >
                 {showVideo ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 {showVideo ? 'Masquer la vidéo' : 'Afficher la vidéo'}
               </button>
+              {!showVideo && (
+                <p className="m-0 -mt-1 text-xs text-slate-500 dark:text-slate-400">En l'affichant, vous acceptez que YouTube (Google) reçoive votre adresse IP et puisse déposer des traceurs.</p>
+              )}
               {showVideo && (
                 <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                   <iframe

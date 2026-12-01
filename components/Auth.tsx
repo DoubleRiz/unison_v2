@@ -6,9 +6,10 @@ import { inputCls, labelCls, primaryBtn, alertCls } from './ui/styles';
 
 interface AuthProps {
   onClose?: () => void;
+  onOpenPrivacy: () => void;
 }
 
-const Auth: React.FC<AuthProps> = ({ onClose }) => {
+const Auth: React.FC<AuthProps> = ({ onClose, onOpenPrivacy }) => {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -124,7 +125,8 @@ const Auth: React.FC<AuthProps> = ({ onClose }) => {
               {mode === 'signup' && (
                 <label className="flex flex-col gap-1.5">
                   <span className={labelCls}>Nom affiché</span>
-                  <input type="text" required value={username} onChange={(e) => setUsername(e.target.value)} className={inputCls} placeholder="Camille R." autoComplete="name" />
+                  <input type="text" required value={username} onChange={(e) => setUsername(e.target.value)} className={inputCls} placeholder="Camille R." autoComplete="nickname" aria-describedby="auth-username-hint" />
+                  <span id="auth-username-hint" className="text-sm text-slate-500 dark:text-slate-400">Visible par tous : un pseudo convient.</span>
                 </label>
               )}
               <label className="flex flex-col gap-1.5">
@@ -157,6 +159,12 @@ const Auth: React.FC<AuthProps> = ({ onClose }) => {
               <button type="submit" disabled={loading} className={primaryBtn}>
                 {loading ? <Loader2 size={18} className="animate-spin" /> : mode === 'signin' ? 'Se connecter' : 'Créer mon compte'}
               </button>
+              {mode === 'signup' && (
+                <p className="m-0 text-sm text-slate-500 dark:text-slate-400">
+                  Vos données servent à faire fonctionner votre compte. Voir la{' '}
+                  <button type="button" onClick={onOpenPrivacy} className="underline underline-offset-[3px] decoration-1">politique de confidentialité</button>.
+                </p>
+              )}
             </form>
           </>
         )}

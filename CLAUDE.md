@@ -26,6 +26,8 @@ Vues disponibles : `landing` (page marketing si déconnecté, `HomeDashboard` si
 App.tsx                    # Racine : gestion session, navigation, état global
 types.ts                   # Types partagés : Song, Setlist, Group, GroupMember, Comment, NotationMode
 hooks/useAppData.ts        # Fetch songs, groups, invites en fonction de la session
+hooks/useSetlists.ts       # Liste des setlists : chargement, création, copie, suppression
+hooks/useSetlistItems.ts   # Morceaux et notes de la setlist ouverte
 lib/supabaseClient.ts      # Client Supabase (VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY depuis .env)
 utils/musicLogic.ts        # Logique musicale : transpose, degrés, détection sections
 constants/chordShapes.ts   # Voicings d'accords pour le dictionnaire
@@ -33,7 +35,8 @@ components/
   SongSheet.tsx            # Affichage d'une chanson avec accords
   SongEditor.tsx           # Éditeur de chanson
   AdvancedSearch.tsx       # Recherche avancée (filtres genres, tags)
-  SetlistEditor.tsx        # Éditeur de setlists avec export PDF
+  SetlistEditor.tsx        # Page Setlists : passe de la liste au détail, garde l'état commun
+  setlist/                 # SetlistIndex (liste), SetlistDetail (+ OrderList, Library, dialogues), SetlistStage (mode scène), SetlistPdfExport
   GroupManager.tsx         # Gestion des groupes/bands et invitations
   LandingPage.tsx          # Page d'accueil non-connectée (plein écran, sans sidebar)
   ContactPage.tsx          # Formulaire de contact (contact, bug, évolution) → lib/contact.ts → webhook n8n

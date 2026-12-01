@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { Song } from '../types';
 import { Loader2, Search, ArrowRight, Sun, Moon } from 'lucide-react';
 import { Logo, DiceIcon, KeyBadge } from './ui/Brand';
+import ChordBackdrop from './ui/ChordBackdrop';
 
 interface LandingPageProps {
   onSelectSong: (songId: string) => void;
@@ -12,21 +13,6 @@ interface LandingPageProps {
   theme?: 'light' | 'dark';
   toggleTheme?: () => void;
 }
-
-/* Chord tiles behind the hero. Colours follow the Unison accent set. */
-const TILE_COLORS: Record<string, string> = {
-  violet: 'bg-[#6D3FC8] text-white',
-  teal: 'bg-[#0E7C86] text-white',
-  amber: 'bg-[#F5B83D] text-ink',
-  green: 'bg-[#2C7A4B] text-white',
-  blue: 'bg-[#2440D6] text-white',
-  red: 'bg-[#D3402A] text-white'
-};
-const TILE_SEQUENCE: [string, string][] = [
-  ['Am', 'violet'], ['A', 'teal'], ['G7', 'teal'], ['D', 'amber'], ['E7', 'green'], ['C', 'blue'],
-  ['F', 'blue'], ['C', 'amber'], ['Em', 'red'], ['Bm', 'red'], ['G', 'green'], ['Dm', 'violet']
-];
-const TILES = Array.from({ length: 60 }, (_, i) => TILE_SEQUENCE[i % TILE_SEQUENCE.length]);
 
 const FEATURES = [
   { n: '01', badge: 'bg-[#2440D6] text-white', title: 'Une bibliothèque commune', desc: 'Paroles et accords au même format, filtrables par artiste, genre et tag.', view: 'search' },
@@ -101,18 +87,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onSelectSong, onNavigate, onO
     <div className="min-h-full bg-slate-100 dark:bg-slate-950 text-ink dark:text-slate-100">
       {/* Hero */}
       <div className="relative overflow-hidden bg-stage text-[#ECEDE9] min-h-[640px] md:min-h-[860px]">
-        <div
-          aria-hidden="true"
-          className="absolute grid grid-cols-6 md:grid-cols-10 gap-4 opacity-55 pointer-events-none select-none"
-          style={{ inset: '-60px -80px', transform: 'rotate(-6deg) scale(1.05)', opacity: 0.55 }}
-        >
-          {TILES.map(([chord, color], i) => (
-            <span key={i} className={`aspect-square rounded-2xl flex items-end p-3 font-mono font-bold text-2xl md:text-[40px] leading-none ${TILE_COLORS[color]}`}>
-              {chord}
-            </span>
-          ))}
-        </div>
-        <div aria-hidden="true" className="absolute inset-0" style={{ background: 'rgba(17, 19, 24, 0.62)' }} />
+        <ChordBackdrop />
 
         <header className="relative z-10 border-b border-white/10">
           <div className="max-w-[1240px] mx-auto px-4 md:px-6 py-4 flex flex-wrap items-center gap-x-6 gap-y-2">

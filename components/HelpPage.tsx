@@ -86,6 +86,10 @@ const HelpPage: React.FC<HelpPageProps> = () => {
             Accords reconnus : <Code>[Am7]</Code> <Code>[C/G]</Code> <Code>[D#dim]</Code>, basse après la barre oblique.
             Sections reconnues : Intro, Couplet, Refrain, Pont, Solo, Outro (et leurs équivalents anglais).
           </p>
+          <p className="m-0 text-slate-600 dark:text-slate-400">
+            La palette au-dessus du texte insère les accords du ton au curseur, sans taper les crochets. En mode Degrés, écrivez <Code>[1]</Code> <Code>[6m]</Code> <Code>[b7]</Code> <Code>[1/3]</Code>{' '}
+            ou <Code>[vi]</Code> <Code>[bVII]</Code> : ils sont convertis en accords selon le ton. Le degré 1 est la tonique, en mineur aussi (en Am : <Code>[1m]</Code> = Am, <Code>[b3]</Code> = C).
+          </p>
         </section>
 
         <section id="transposer" className="flex flex-col gap-3.5 scroll-mt-6">

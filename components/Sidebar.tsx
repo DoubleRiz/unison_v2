@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Song, Group } from '../types';
-import { Plus, Search, LogOut, LogIn, Sun, Moon } from 'lucide-react';
-import { Logo, DiceIcon, Initials } from './ui/Brand';
+import {
+  Plus, Search, LogOut, LogIn, Sun, Moon, PanelLeftClose, PanelLeftOpen,
+  House, Library, Heart, ListMusic, BookOpen, Workflow, CircleQuestionMark, Mail, Users,
+} from 'lucide-react';
+import { Logo, LogoMark, DiceIcon, Initials } from './ui/Brand';
 
 interface SidebarProps {
   session: any;
@@ -22,6 +25,9 @@ interface SidebarProps {
   onOpenAuth: () => void;
   onCreateSong: () => void;
   libraryFilter?: 'all' | 'favorites';
+  /** Sidebar réduite à une colonne d'icônes. */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -39,7 +45,9 @@ const Sidebar: React.FC<SidebarProps> = ({
   onSignOut,
   onOpenAuth,
   onCreateSong,
-  libraryFilter = 'all'
+  libraryFilter = 'all',
+  collapsed = false,
+  onToggleCollapsed
 }) => {
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -79,10 +87,83 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   const isLibrary = currentView === 'search';
 
+  const toggleLabel = collapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale';
+  const toggleButton = onToggleCollapsed && (
+    <button
+      type="button"
+      onClick={onToggleCollapsed}
+      aria-label={toggleLabel}
+      aria-expanded={!collapsed}
+      title={`${toggleLabel} (Ctrl+B)`}
+      className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-ink dark:hover:text-slate-100"
+    >
+      {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+    </button>
+  );
+
+  if (collapsed) {
+    return (
+      <aside className="hidden md:flex flex-col w-16 shrink-0 h-full bg-slate-100 dark:bg-slate-950 text-ink dark:text-slate-100 border-r border-slate-200 dark:border-slate-800">
+        <nav aria-label="Navigation" className="flex flex-col items-center gap-4 h-full px-2 py-5 overflow-y-auto scrollbar-hide">
+          <button type="button" onClick={() => onNavigate('landing')} aria-label="Unison, accueil" title="Accueil">
+            <LogoMark />
+          </button>
+          {toggleButton}
+
+          <div className="flex flex-col items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onCreateSong}
+              aria-label="Nouvelle chanson"
+              title="Nouvelle chanson"
+              className="w-10 h-10 inline-flex items-center justify-center rounded-md bg-cyan-600 hover:bg-cyan-700 text-white transition-colors"
+            >
+              <Plus size={18} strokeWidth={2.4} />
+            </button>
+            <RailButton label="Rechercher" onClick={() => onSearch('')}><Search size={18} /></RailButton>
+            <RailButton label="Chanson au hasard" onClick={onRandomSong}><DiceIcon /></RailButton>
+          </div>
+
+          <RailGroup>
+            <RailButton label="Accueil" active={currentView === 'landing'} onClick={() => onNavigate('landing')}><House size={18} /></RailButton>
+            <RailButton label="Bibliothèque" active={isLibrary && libraryFilter === 'all'} onClick={() => onSearch('')}><Library size={18} /></RailButton>
+            {session && <RailButton label="Favoris" active={isLibrary && libraryFilter === 'favorites'} onClick={() => onSearch('', true)}><Heart size={18} /></RailButton>}
+            <RailButton label="Setlists" active={currentView === 'setlists'} onClick={() => onNavigate('setlists')}><ListMusic size={18} /></RailButton>
+          </RailGroup>
+
+          <RailGroup>
+            <RailButton label="Dictionnaire d'accords" active={currentView === 'chord-dictionary'} onClick={() => onNavigate('chord-dictionary')}><BookOpen size={18} /></RailButton>
+            <RailButton label="Progressions" active={currentView === 'progressions'} onClick={() => onNavigate('progressions')}><Workflow size={18} /></RailButton>
+            <RailButton label="Groupes" active={currentView === 'groups'} onClick={() => onNavigate('groups')} badge={pendingInvitesCount || undefined}><Users size={18} /></RailButton>
+            <RailButton label="Aide" active={currentView === 'help'} onClick={() => onNavigate('help')}><CircleQuestionMark size={18} /></RailButton>
+            <RailButton label="Contact" active={currentView === 'contact'} onClick={() => onNavigate('contact')}><Mail size={18} /></RailButton>
+          </RailGroup>
+
+          <div className="mt-auto flex flex-col items-center gap-1.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+            {session ? (
+              <button type="button" onClick={() => onNavigate('profile')} aria-label="Mon profil" title="Mon profil" className="rounded-md p-0.5">
+                <Initials name={userName} src={session.user?.user_metadata?.avatar_url} />
+              </button>
+            ) : (
+              <RailButton label="Se connecter" onClick={onOpenAuth}><LogIn size={18} /></RailButton>
+            )}
+            <RailButton label={theme === 'dark' ? 'Thème clair' : 'Thème sombre'} onClick={toggleTheme}>
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </RailButton>
+            {session && <RailButton label="Se déconnecter" onClick={onSignOut}><LogOut size={18} /></RailButton>}
+          </div>
+        </nav>
+      </aside>
+    );
+  }
+
   return (
     <aside className="hidden md:flex flex-col w-[248px] shrink-0 h-full bg-slate-100 dark:bg-slate-950 text-ink dark:text-slate-100 border-r border-slate-200 dark:border-slate-800">
       <nav aria-label="Navigation" className="flex flex-col gap-5 h-full px-4 py-5 overflow-y-auto scrollbar-hide">
-        <Logo onClick={() => onNavigate('landing')} className="px-2 text-ink dark:text-slate-100" />
+        <div className="flex items-center justify-between gap-2">
+          <Logo onClick={() => onNavigate('landing')} className="px-2 text-ink dark:text-slate-100" />
+          {toggleButton}
+        </div>
 
         <div className="flex flex-col gap-2">
           <button
@@ -252,6 +333,30 @@ const NavItem: React.FC<{ label: string; count?: number; active: boolean; onClic
   >
     <span className="truncate">{label}</span>
     {count !== undefined && <span className="font-mono text-xs text-slate-500">{count}</span>}
+  </button>
+);
+
+const RailGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="flex flex-col items-center gap-1 pt-3 border-t border-slate-200 dark:border-slate-800">{children}</div>
+);
+
+const RailButton: React.FC<{ label: string; active?: boolean; badge?: number; onClick: () => void; children: React.ReactNode }> = ({ label, active, badge, onClick, children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    title={label}
+    aria-current={active ? 'page' : undefined}
+    className={`relative w-10 h-10 inline-flex items-center justify-center rounded-md transition-colors ${
+      active
+        ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300'
+        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-900 hover:text-ink dark:hover:text-slate-100'
+    }`}
+  >
+    {children}
+    {badge !== undefined && (
+      <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-4 h-4 px-0.5 rounded-sm bg-red-500 text-white font-mono text-[10px]">{badge}</span>
+    )}
   </button>
 );
 

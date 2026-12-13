@@ -64,6 +64,25 @@ const App: React.FC = () => {
   
   // Responsive State
   const [isMobile, setIsMobile] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === '1');
+
+  useEffect(() => {
+    localStorage.setItem('sidebarCollapsed', isSidebarCollapsed ? '1' : '0');
+  }, [isSidebarCollapsed]);
+
+  // Ctrl/Cmd+B replie ou déplie la barre latérale.
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') {
+        const target = e.target as HTMLElement;
+        if (target?.isContentEditable) return; // gras dans l'éditeur riche
+        e.preventDefault();
+        setIsSidebarCollapsed(c => !c);
+      }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, []);
 
   // Apply Theme Effect
   useEffect(() => {
@@ -570,6 +589,8 @@ const App: React.FC = () => {
           onSignOut={handleSignOut}
           onOpenAuth={() => setShowAuthModal(true)}
           onCreateSong={createNewSong}
+          collapsed={isSidebarCollapsed}
+          onToggleCollapsed={() => setIsSidebarCollapsed(c => !c)}
         />
       )}
 

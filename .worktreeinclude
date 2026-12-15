@@ -1,0 +1,3 @@
+# Fichiers ignorés par git à copier dans chaque nouvelle copie de travail (worktree) Claude Code
+.env
+.env.local

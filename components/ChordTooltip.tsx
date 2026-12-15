@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ChordVisualizer from './ChordVisualizer';
-import { GUITAR_DATA, UKULELE_DATA } from '../constants/chordShapes';
+import { GUITAR_DATA, UKULELE_DATA, findChordShape } from '../constants/chordShapes';
 
 interface ChordTooltipProps {
   chord: string;
@@ -15,9 +15,8 @@ const ChordTooltip: React.FC<ChordTooltipProps> = ({ chord, children }) => {
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const triggerRef = useRef<HTMLSpanElement>(null);
 
-  const baseChord = chord.split('/')[0];
-  const guitarFrets = GUITAR_DATA[baseChord];
-  const ukeFrets = UKULELE_DATA[baseChord];
+  const guitarFrets = findChordShape(GUITAR_DATA, chord);
+  const ukeFrets = findChordShape(UKULELE_DATA, chord);
 
   const hasShape = instrument === 'guitar' ? !!guitarFrets : !!ukeFrets;
   const currentFrets = instrument === 'guitar' ? guitarFrets : ukeFrets;

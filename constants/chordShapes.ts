@@ -29,6 +29,15 @@ export const GUITAR_DATA: Record<string, number[]> = {
   'A#': [-1, 1, 3, 3, 3, 1], 'A#m': [-1, 1, 3, 3, 2, 1], 'A#7': [-1, 1, 3, 1, 3, 1],
   // B
   'B': [-1, 2, 4, 4, 4, 2], 'Bm': [-1, 2, 4, 4, 3, 2], 'B7': [-1, 2, 1, 2, 0, 2], 'Bmaj7': [-1, 2, 4, 3, 4, 2], 'Bm7': [-1, 2, 4, 2, 3, 2], 'Bsus4': [-1, 2, 4, 4, 5, 2], 'Bdim': [-1, 2, 3, 1, 3, -1],
+  // Couleurs : aug, dim7, m7b5 (demi-diminué), m9
+  // aug
+  'Caug': [-1, 3, 2, 1, 1, -1], 'C#aug': [-1, 4, 3, 2, 2, -1], 'Daug': [-1, 5, 4, 3, 3, -1], 'Ebaug': [-1, 6, 5, 4, 4, -1], 'Eaug': [0, -1, 2, 1, 1, 0], 'Faug': [1, -1, 3, 2, 2, 1], 'F#aug': [2, -1, 4, 3, 3, 2], 'Gaug': [3, -1, 5, 4, 4, 3], 'Abaug': [4, -1, 6, 5, 5, 4], 'Aaug': [5, -1, 7, 6, 6, 5], 'Bbaug': [6, -1, 8, 7, 7, 6], 'Baug': [-1, 2, 1, 0, 0, -1],
+  // dim7
+  'Cdim7': [-1, 3, 4, 5, 4, 5], 'C#dim7': [-1, 4, 5, 6, 5, 6], 'Ddim7': [-1, 5, 6, 7, 6, 7], 'Ebdim7': [-1, 6, 7, 8, 7, 8], 'Edim7': [-1, 7, 8, 9, 8, 9], 'Fdim7': [1, -1, 0, 1, 0, -1], 'F#dim7': [2, -1, 1, 2, 1, -1], 'Gdim7': [3, -1, 2, 3, 2, -1], 'Abdim7': [4, -1, 3, 4, 3, -1], 'Adim7': [-1, 0, 1, 2, 1, 2], 'Bbdim7': [-1, 1, 2, 3, 2, 3], 'Bdim7': [-1, 2, 3, 4, 3, 4],
+  // m7b5
+  'Cm7b5': [-1, 3, 4, 3, 4, -1], 'C#m7b5': [-1, 4, 5, 4, 5, -1], 'Dm7b5': [-1, 5, 6, 5, 6, -1], 'Ebm7b5': [-1, 6, 7, 6, 7, -1], 'Em7b5': [-1, 7, 8, 7, 8, -1], 'Fm7b5': [1, -1, 1, 1, 0, -1], 'F#m7b5': [2, -1, 2, 2, 1, -1], 'Gm7b5': [3, -1, 3, 3, 2, -1], 'Abm7b5': [4, -1, 4, 4, 3, -1], 'Am7b5': [-1, 0, 1, 0, 1, -1], 'Bbm7b5': [-1, 1, 2, 1, 2, -1], 'Bm7b5': [-1, 2, 3, 2, 3, -1],
+  // m9
+  'Cm9': [-1, 3, 1, 3, 3, -1], 'C#m9': [-1, 4, 2, 4, 4, -1], 'Dm9': [-1, 5, 3, 5, 5, -1], 'Ebm9': [-1, 6, 4, 6, 6, -1], 'Em9': [0, -1, 0, 0, 0, 2], 'Fm9': [1, -1, 1, 1, 1, 3], 'F#m9': [2, -1, 2, 2, 2, 4], 'Gm9': [3, -1, 3, 3, 3, 5], 'Abm9': [4, -1, 4, 4, 4, 6], 'Am9': [5, -1, 5, 5, 5, 7], 'Bbm9': [6, -1, 6, 6, 6, 8], 'Bm9': [-1, 2, 0, 2, 2, -1],
 };
 
 export const UKULELE_DATA: Record<string, number[]> = {
@@ -44,4 +53,41 @@ export const UKULELE_DATA: Record<string, number[]> = {
   'A': [2, 1, 0, 0], 'Am': [2, 0, 0, 0], 'A7': [0, 1, 0, 0], 'Amaj7': [1, 1, 0, 0], 'Am7': [0, 0, 0, 0], 'Asus4': [2, 2, 0, 0], 'Adim': [2, 3, 2, 3],
   'Bb': [3, 2, 1, 1], 'Bbm': [3, 1, 1, 1], 'Bb7': [1, 2, 1, 1], 'Bbmaj7': [3, 2, 1, 0], 'Bbm7': [1, 1, 1, 1], 'Bbsus4': [3, 3, 1, 1], 'Bbdim': [0, 1, 0, 1],
   'B': [4, 3, 2, 2], 'Bm': [4, 2, 2, 2], 'B7': [2, 3, 2, 2], 'Bmaj7': [4, 3, 2, 1], 'Bm7': [2, 2, 2, 2], 'Bsus4': [4, 4, 2, 2], 'Bdim': [1, 2, 1, 2],
+  // Couleurs : aug, dim7, m7b5 (demi-diminué), m9
+  // aug
+  'Caug': [1, 0, 0, 3], 'C#aug': [2, 1, 1, 0], 'Daug': [3, 2, 2, 1], 'Ebaug': [0, 3, 3, 2], 'Eaug': [1, 0, 0, 3], 'Faug': [2, 1, 1, 0], 'F#aug': [3, 2, 2, 1], 'Gaug': [0, 3, 3, 2], 'Abaug': [1, 0, 0, 3], 'Aaug': [2, 1, 1, 0], 'Bbaug': [3, 2, 2, 1], 'Baug': [0, 3, 3, 2],
+  // dim7
+  'Cdim7': [2, 3, 2, 3], 'C#dim7': [0, 1, 0, 1], 'Ddim7': [1, 2, 1, 2], 'Ebdim7': [2, 3, 2, 3], 'Edim7': [0, 1, 0, 1], 'Fdim7': [1, 2, 1, 2], 'F#dim7': [2, 3, 2, 3], 'Gdim7': [0, 1, 0, 1], 'Abdim7': [1, 2, 1, 2], 'Adim7': [2, 3, 2, 3], 'Bbdim7': [0, 1, 0, 1], 'Bdim7': [1, 2, 1, 2],
+  // m7b5
+  'Cm7b5': [3, 3, 2, 3], 'C#m7b5': [0, 1, 0, 2], 'Dm7b5': [5, 5, 4, 5], 'Ebm7b5': [6, 6, 5, 6], 'Em7b5': [0, 2, 0, 1], 'Fm7b5': [8, 8, 7, 8], 'F#m7b5': [5, 6, 0, 0], 'Gm7b5': [0, 1, 1, 1], 'Abm7b5': [1, 2, 2, 2], 'Am7b5': [2, 3, 3, 3], 'Bbm7b5': [1, 1, 0, 1], 'Bm7b5': [2, 2, 1, 2],
+  // m9
+  'Cm9': [7, 0, 6, 6], 'C#m9': [4, 3, 0, 4], 'Dm9': [5, 5, 0, 5], 'Ebm9': [6, 6, 6, 8], 'Em9': [0, 2, 2, 2], 'Fm9': [0, 3, 4, 3], 'F#m9': [1, 1, 0, 0], 'Gm9': [0, 5, 6, 0], 'Abm9': [3, 3, 2, 2], 'Am9': [0, 0, 0, 2], 'Bbm9': [3, 0, 4, 4], 'Bm9': [6, 6, 5, 5],
+
+};
+
+// Racines enharmoniques ramenées sur celles du dictionnaire.
+const ENHARMONIC: Record<string, string> = { Db: 'C#', 'D#': 'Eb', Gb: 'F#', 'G#': 'Ab', 'A#': 'Bb', Cb: 'B', Fb: 'E', 'E#': 'F', 'B#': 'C' };
+
+// Écritures alternatives d'une même qualité d'accord.
+const QUALITY_ALIASES: [RegExp, string][] = [
+  [/^(min7|-7)$/, 'm7'], [/^(min|-)$/, 'm'],
+  [/^(M7|maj|Δ7?|ma7)$/, 'maj7'],
+  [/^(m7\(b5\)|m7-5|ø7?|min7b5)$/, 'm7b5'],
+  [/^(m\(b5\)|mb5|°|o|dim5)$/, 'dim'],
+  [/^(°7|o7)$/, 'dim7'],
+  [/^(\+|\(#5\)|#5|\+5)$/, 'aug'],
+  [/^(min9|-9)$/, 'm9'],
+  [/^sus$/, 'sus4'],
+];
+
+/** Doigté d'un accord (basse « /X » ignorée), en tolérant enharmoniques et écritures alternatives. */
+export const findChordShape = (data: Record<string, number[]>, chord: string): number[] | undefined => {
+  const base = chord.split('/')[0].trim();
+  if (data[base]) return data[base];
+  const m = base.match(/^([A-G][#b]?)(.*)$/);
+  if (!m) return undefined;
+  const root = m[1];
+  let quality = m[2];
+  for (const [re, to] of QUALITY_ALIASES) if (re.test(quality)) { quality = to; break; }
+  return data[root + quality] ?? data[(ENHARMONIC[root] ?? root) + quality];
 };

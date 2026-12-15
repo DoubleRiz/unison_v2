@@ -5,7 +5,7 @@ import { transpose, convertToDegree, getSectionType } from '../utils/musicLogic'
 import { detectSongFormat, parseSongRows, songChordList, toClassicContent, transposeSongContent } from '../utils/chordColumns';
 import { Heart, Trash2, AlertTriangle, Pencil, ZoomIn, ZoomOut, Play, Pause, Download, ChevronDown, ChevronUp, Smartphone, X } from 'lucide-react';
 import ChordVisualizer from './ChordVisualizer';
-import { GUITAR_DATA } from '../constants/chordShapes';
+import { GUITAR_DATA, findChordShape } from '../constants/chordShapes';
 import { KeyBadge } from './ui/Brand';
 import CommentsSection from './CommentsSection';
 import ChordTooltip from './ChordTooltip';
@@ -426,7 +426,7 @@ const SongSheet: React.FC<SongSheetProps> = ({
     });
     return found;
   }, [song.content, transposeSemitones]);
-  const chordsWithShape = songChords.filter(c => GUITAR_DATA[c.split('/')[0]]);
+  const chordsWithShape = songChords.filter(c => findChordShape(GUITAR_DATA, c));
 
   const isDegrees = notationMode === NotationMode.DEGREES;
   const displayKey = song.key ? (isDegrees ? `I = ${transpose(song.key, transposeSemitones)}` : transpose(song.key, transposeSemitones)) : null;
@@ -763,7 +763,7 @@ const SongSheet: React.FC<SongSheetProps> = ({
                 {chordsWithShape.slice(0, 8).map(c => (
                   <figure key={c} className="m-0 p-2.5 border border-slate-200 dark:border-slate-800 rounded-md flex flex-col items-center gap-1">
                     <figcaption className="font-mono font-bold text-cyan-600 dark:text-cyan-400">{c}</figcaption>
-                    <ChordVisualizer frets={GUITAR_DATA[c.split('/')[0]]} size={76} />
+                    <ChordVisualizer frets={findChordShape(GUITAR_DATA, c)} size={76} />
                   </figure>
                 ))}
               </div>

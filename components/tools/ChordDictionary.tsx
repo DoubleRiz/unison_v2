@@ -14,6 +14,10 @@ const QUALITIES = [
   { label: 'Minor 7', suffix: 'm7', pianoIntervals: [0, 3, 7, 10] },
   { label: 'Sus4', suffix: 'sus4', pianoIntervals: [0, 5, 7] },
   { label: 'Diminished', suffix: 'dim', pianoIntervals: [0, 3, 6] },
+  { label: 'Dim 7', suffix: 'dim7', pianoIntervals: [0, 3, 6, 9] },
+  { label: 'Half-dim (m7b5)', suffix: 'm7b5', pianoIntervals: [0, 3, 6, 10] },
+  { label: 'Augmented', suffix: 'aug', pianoIntervals: [0, 4, 8] },
+  { label: 'Minor 9', suffix: 'm9', pianoIntervals: [0, 3, 7, 10, 14] },
 ];
 
 const ChordDictionary: React.FC = () => {

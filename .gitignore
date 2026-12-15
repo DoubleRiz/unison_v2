@@ -32,3 +32,6 @@ supabase/.temp/
 
 # Export de données pour la migration Supabase
 supabase/migration-data/
+
+# Sauvegardes du script scripts/songs (compte technique)
+scripts/songs/backups/

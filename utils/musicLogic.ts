@@ -82,6 +82,9 @@ export const transposeContent = (content: string, semitones: number): string => 
   });
 };
 
+/** Tonic of a key: "Am" → "A". Null when the key is not recognised. */
+export const keyTonic = (key: string): string | null => key?.trim().match(/^([A-G][#b]?)(?:m|min)?$/)?.[1] ?? null;
+
 /**
  * Converts a chord to its scale degree relative to a Key.
  * e.g., Key: C, Chord: Am -> 6m
@@ -99,7 +102,8 @@ export const convertToDegree = (chord: string, key: string): string => {
   // but for this simplified version, we'll append the bass as a degree too if present.
   const bass = chordMatch[3] ? chordMatch[3].substring(1) : null;
 
-  const keyIndex = getNoteIndex(key);
+  // The tonic is degree 1, in a minor key too: in Am, Am is 1m and C is b3.
+  const keyIndex = getNoteIndex(keyTonic(key) ?? '');
   const rootIndex = getNoteIndex(root);
 
   if (keyIndex === -1 || rootIndex === -1) return chord;

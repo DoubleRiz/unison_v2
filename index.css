@@ -1,0 +1,8 @@
+/* Polices auto-hébergées : aucune requête vers Google Fonts (RGPD). */
+@import '@fontsource-variable/red-hat-display';
+@import '@fontsource-variable/red-hat-mono';
+@import '@fontsource-variable/red-hat-text';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

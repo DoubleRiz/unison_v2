@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Loader2 } from 'lucide-react';
 import { Song } from '../types';
+import AccountData from './AccountData';
 import { Initials } from './ui/Brand';
 import { Segmented } from './ui/Segmented';
 import { alertCls, inputCls, labelCls, secondaryBtn } from './ui/styles';
@@ -15,6 +16,8 @@ interface ProfileProps {
   onSignOut?: () => void;
   onNavigateToGroups?: () => void;
   onNavigateToContact?: () => void;
+  onNavigateToPrivacy: () => void;
+  onAccountDeleted: () => void;
 }
 
 const cellCls = [
@@ -31,7 +34,7 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; index: number }> =
   </div>
 );
 
-const Profile: React.FC<ProfileProps> = ({ user, songs, groupsCount, theme, onThemeChange, onSignOut, onNavigateToGroups, onNavigateToContact }) => {
+const Profile: React.FC<ProfileProps> = ({ user, songs, groupsCount, theme, onThemeChange, onSignOut, onNavigateToGroups, onNavigateToContact, onNavigateToPrivacy, onAccountDeleted }) => {
   const initialName = user.user_metadata?.full_name || '';
   const [username, setUsername] = useState(initialName);
   const [savedName, setSavedName] = useState(initialName);
@@ -177,6 +180,8 @@ const Profile: React.FC<ProfileProps> = ({ user, songs, groupsCount, theme, onTh
           )}
         </section>
       </div>
+
+      <AccountData email={user.email} onNavigateToPrivacy={onNavigateToPrivacy} onDeleted={onAccountDeleted} />
     </div>
   );
 };

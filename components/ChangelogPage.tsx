@@ -80,6 +80,7 @@ const features = [
     title: 'Éditeur de chansons',
     items: [
       'Création et modification de fiches d\'accords',
+      'Palette d\'accords du ton et saisie en degrés (1, 6m, b7, vi…)',
       'Champs titre, artiste, tonalité, BPM',
       'URL YouTube et audio de référence',
       'Genres, tags personnalisés avec autocomplétion',

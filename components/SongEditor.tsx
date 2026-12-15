@@ -1,8 +1,15 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Song, Group, GENRES, SongDisplayMode } from '../types';
-import { Save, X, Globe, Lock, Music2, Users, Tag, Plus, StickyNote, ArrowRightLeft } from 'lucide-react';
+import { Save, X, Globe, Lock, Music2, Users, Tag, Plus, StickyNote, ArrowRightLeft, Brackets } from 'lucide-react';
 import { Segmented } from './ui/Segmented';
+import { Modal } from './ui/Modal';
+import { primaryBtn, secondaryBtn } from './ui/styles';
+import { ChordInput, ChordPalette } from './ChordPalette';
+import {
+  TextEdit, bracketChordLines, countBareChordLines, degreeToChord, degreesToChords, findDegrees, findPaneDegrees,
+  insertChordEdit, insertPaneEdit, paneDegreesToChords,
+} from '../utils/degrees';
 import { convertSongContent, detectSongFormat, joinColumns, songChordList, splitColumns, syncPaneLines } from '../utils/chordColumns';
 
 interface SongEditorProps {
@@ -28,6 +35,38 @@ const ROW_GUIDES: React.CSSProperties = {
 
 const KEYS = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'];
 
+const noticeCls = 'flex flex-wrap items-center gap-3 p-3 mb-2 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-100 dark:bg-slate-950 text-sm text-slate-600 dark:text-slate-300';
+const noticeBtn = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-semibold hover:border-slate-500';
+const KEY_FIELD = 'bg-slate-50 dark:bg-slate-950 border border-slate-400 dark:border-slate-700 py-2 focus:outline-none focus:border-cyan-500 text-sm appearance-none';
+
+interface KeyFieldsProps {
+  root: string;
+  quality: string;
+  onRootChange: (root: string) => void;
+  onQualityChange: (quality: string) => void;
+}
+
+const KeyFields: React.FC<KeyFieldsProps> = ({ root, quality, onRootChange, onQualityChange }) => (
+  <div className="flex gap-1">
+    <select aria-label="Tonique" value={root} onChange={(e) => onRootChange(e.target.value)} className={`${KEY_FIELD} w-2/3 rounded-l-lg px-2 text-ink dark:text-white`}>
+      {KEYS.map(k => <option key={k} value={k}>{k}</option>)}
+    </select>
+    <select aria-label="Mode" value={quality} onChange={(e) => onQualityChange(e.target.value)} className={`${KEY_FIELD} w-1/3 border-l-0 rounded-r-lg px-1 text-slate-700 dark:text-slate-300`}>
+      <option value="Major">Maj</option>
+      <option value="Minor">min</option>
+    </select>
+  </div>
+);
+
+/** Edits a textarea as if the user had typed, so that Ctrl+Z still works. */
+const editTextarea = (el: HTMLTextAreaElement, { start, end, text }: TextEdit) => {
+  el.focus({ preventScroll: true });
+  el.setSelectionRange(start, end);
+  if (text === '' ? start === end : document.execCommand('insertText', false, text)) return;
+  el.setRangeText(text, start, end, 'end');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
 const SongEditor: React.FC<SongEditorProps> = ({ initialSong, groups, existingTags, canManageVisibility = true, onSave, onCancel }) => {
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
@@ -36,6 +75,12 @@ const SongEditor: React.FC<SongEditorProps> = ({ initialSong, groups, existingTa
   // Split Key into Root + Quality
   const [keyRoot, setKeyRoot] = useState('C');
   const [keyQuality, setKeyQuality] = useState('Major'); // 'Major' or 'Minor'
+
+  // The key always has a value (C by default): tells whether it was really chosen, since degrees depend on it.
+  const [keyChosen, setKeyChosen] = useState(false);
+  // Action waiting for the key; the dialog is open while it is set.
+  const [pendingKeyAction, setPendingKeyAction] = useState<((key: string) => void) | null>(null);
+  const [chordInput, setChordInput] = useState<ChordInput>('chords');
 
   const [content, setContent] = useState('');
   const [displayMode, setDisplayMode] = useState<SongDisplayMode>('classic');
@@ -57,11 +102,13 @@ const SongEditor: React.FC<SongEditorProps> = ({ initialSong, groups, existingTa
       setBpm(initialSong.bpm ? initialSong.bpm.toString() : '');
 
       // Parse Key (Simple parsing logic)
-      const isMinor = initialSong.key.endsWith('m');
-      const root = isMinor ? initialSong.key.slice(0, -1) : initialSong.key;
+      const key = initialSong.key ?? '';
+      const isMinor = key.endsWith('m');
+      const root = isMinor ? key.slice(0, -1) : key;
 
       setKeyRoot(KEYS.includes(root) ? root : 'C');
       setKeyQuality(isMinor ? 'Minor' : 'Major');
+      setKeyChosen(KEYS.includes(root));
 
       setContent(initialSong.content);
       setDisplayMode(initialSong.displayMode ?? detectSongFormat(initialSong.content));
@@ -79,6 +126,7 @@ const SongEditor: React.FC<SongEditorProps> = ({ initialSong, groups, existingTa
       setBpm('120');
       setKeyRoot('C');
       setKeyQuality('Major');
+      setKeyChosen(false);
       setContent(`[Intro]
 [C]     [G]
 
@@ -125,42 +173,30 @@ With sections clearly marked`);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Reconstruct full key string
-    const fullKey = `${keyRoot}${keyQuality === 'Minor' ? 'm' : ''}`;
-
-    onSave({
-      id: initialSong ? initialSong.id : crypto.randomUUID(),
-      title,
-      artist,
-      bpm: bpm === '' ? null : Number(bpm),
-      key: fullKey,
-      content,
-      displayMode,
-      notes,
-      youtubeUrl,
-      audioUrl,
-      is_public: isPublic,
-      shared_with_group_id: sharedGroupId === '' ? null : sharedGroupId,
-      genres: selectedGenres,
-      tags: tags
-    });
-  };
-
-  // The text may be written in the other format than the one chosen: offer to rewrite it.
-  // Lyrics alone (no chord yet) suit both formats.
-  const writtenFormat = detectSongFormat(content);
-  const formatMismatch = content.trim() !== '' && writtenFormat !== displayMode && songChordList(content).length > 0;
-  const convertContent = () => setContent(convertSongContent(content, displayMode));
   const isColumns = displayMode === 'columns';
 
   // Column songs are edited in two panes split by a divider: lyrics on the left, chords on the right.
   // The panes hold the text while editing; `content` is rebuilt from them.
-  const showPanes = isColumns && !formatMismatch;
   const [panes, setPanes] = useState<Panes | null>(null);
   const lastJoined = useRef<string | null>(null);
+  const currentKey = `${keyRoot}${keyQuality === 'Minor' ? 'm' : ''}`;
+
+  // Degrees typed in the text. They are only a way of typing: the song is saved with chords.
+  const panesInSync = isColumns && panes !== null && content === lastJoined.current;
+  const degrees = panesInSync ? panes.chords.flatMap(findPaneDegrees) : findDegrees(content);
+  const withChords = (key: string): string => {
+    if (degrees.length === 0) return content;
+    return panesInSync
+      ? joinColumns(panes.lyrics, panes.chords.map(line => paneDegreesToChords(line, key)))
+      : degreesToChords(content, key);
+  };
+  const chordsContent = withChords(currentKey);
+
+  // The text may be written in the other format than the one chosen: offer to rewrite it.
+  // Lyrics alone (no chord yet) suit both formats.
+  const writtenFormat = detectSongFormat(chordsContent);
+  const formatMismatch = content.trim() !== '' && writtenFormat !== displayMode && songChordList(chordsContent).length > 0;
+  const showPanes = isColumns && !formatMismatch;
   useEffect(() => {
     if (!showPanes) { lastJoined.current = null; return; }
     if (content !== lastJoined.current) {
@@ -182,8 +218,96 @@ With sections clearly marked`);
   const paneRows = Math.max(16, panes?.lyrics.length ?? 0, panes?.chords.length ?? 0);
   const paneClass = 'block w-full bg-transparent px-3 sm:px-4 py-4 font-mono text-xs sm:text-sm focus:outline-none resize-none overflow-y-hidden whitespace-pre';
 
-  // Calculate Sounding Key
-  const currentKey = `${keyRoot}${keyQuality === 'Minor' ? 'm' : ''}`;
+  /** Runs `action` with the key of the song, asking for it first when it was never chosen. */
+  const withKey = (action: (key: string) => void) => {
+    if (keyChosen) action(currentKey);
+    else setPendingKeyAction(() => action);
+  };
+  const confirmKey = () => {
+    const action = pendingKeyAction;
+    setKeyChosen(true);
+    setPendingKeyAction(null);
+    action?.(currentKey);
+  };
+  // Songs already in the library may use [1], [2]… for something else: without the degrees mode,
+  // they are only converted on request.
+  const initialHasDegrees = !!initialSong && findDegrees(initialSong.content).length > 0;
+  const degreesAreChords = degrees.length > 0 && (chordInput === 'degrees' || !initialHasDegrees);
+
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const lyricsRef = useRef<HTMLTextAreaElement>(null);
+  const chordsRef = useRef<HTMLTextAreaElement>(null);
+  // Last text field used; none yet → insert at the end of the text.
+  const [lastField, setLastField] = useState<'content' | 'lyrics' | 'chords' | null>(null);
+
+  const replaceAll = (el: HTMLTextAreaElement | null, text: string) => {
+    if (el && el.value !== text) editTextarea(el, { start: 0, end: el.value.length, text });
+  };
+
+  const insertChord = (chord: string) => {
+    if (showPanes) {
+      const el = chordsRef.current;
+      if (!el || !panes) return;
+      let { selectionStart: start, selectionEnd: end } = el;
+      if (lastField !== 'chords') {
+        // Cursor in the lyrics: add the chord at the end of the chords of that line.
+        const line = lastField === 'lyrics' && lyricsRef.current
+          ? lyricsRef.current.value.slice(0, lyricsRef.current.selectionStart).split('\n').length - 1
+          : panes.chords.length - 1;
+        start = end = panes.chords.slice(0, line + 1).join('\n').length;
+      }
+      editTextarea(el, insertPaneEdit(el.value, start, end, chord));
+      return;
+    }
+    const el = contentRef.current;
+    if (!el) return;
+    const start = lastField === 'content' ? el.selectionStart : el.value.length;
+    const end = lastField === 'content' ? el.selectionEnd : el.value.length;
+    editTextarea(el, insertChordEdit(el.value, start, end, chord));
+  };
+
+  const convertDegrees = () => withKey(key => {
+    if (showPanes && panes) replaceAll(chordsRef.current, panes.chords.map(line => paneDegreesToChords(line, key)).join('\n'));
+    else replaceAll(contentRef.current, withChords(key));
+  });
+
+  // Chord lines pasted without brackets (classic text only: columns do without them).
+  const bareChordLines = isColumns || writtenFormat === 'columns' ? 0 : countBareChordLines(content, chordInput === 'degrees');
+  const addBrackets = () => replaceAll(contentRef.current, bracketChordLines(content, chordInput === 'degrees'));
+
+  // Rewriting the text in the other format needs chords: degrees are converted first.
+  const changeDisplayMode = (mode: SongDisplayMode) => {
+    if (mode === displayMode) return;
+    if (!degreesAreChords) { setDisplayMode(mode); return; }
+    withKey(key => { setContent(withChords(key)); setDisplayMode(mode); });
+  };
+  const convertContent = () => {
+    if (!degreesAreChords) { setContent(convertSongContent(content, displayMode)); return; }
+    withKey(key => setContent(convertSongContent(withChords(key), displayMode)));
+  };
+
+  const save = (key: string, text: string) => onSave({
+    id: initialSong ? initialSong.id : crypto.randomUUID(),
+    title,
+    artist,
+    bpm: bpm === '' ? null : Number(bpm),
+    key,
+    content: text,
+    displayMode,
+    notes,
+    youtubeUrl,
+    audioUrl,
+    is_public: isPublic,
+    shared_with_group_id: sharedGroupId === '' ? null : sharedGroupId,
+    genres: selectedGenres,
+    tags: tags
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (degreesAreChords) withKey(key => save(key, withChords(key)));
+    else save(currentKey, content);
+  };
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl mx-auto p-6 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl">
@@ -225,23 +349,12 @@ With sections clearly marked`);
         {/* Key Selector Split */}
         <div>
           <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Ton</label>
-          <div className="flex gap-1">
-            <select
-              value={keyRoot}
-              onChange={(e) => setKeyRoot(e.target.value)}
-              className="w-2/3 bg-slate-50 dark:bg-slate-950 border border-slate-400 dark:border-slate-700 rounded-l-lg px-2 py-2 text-ink dark:text-white focus:outline-none focus:border-cyan-500 text-sm appearance-none"
-            >
-              {KEYS.map(k => <option key={k} value={k}>{k}</option>)}
-            </select>
-            <select
-              value={keyQuality}
-              onChange={(e) => setKeyQuality(e.target.value)}
-              className="w-1/3 bg-slate-50 dark:bg-slate-950 border border-slate-400 dark:border-slate-700 border-l-0 rounded-r-lg px-1 py-2 text-slate-700 dark:text-slate-300 focus:outline-none focus:border-cyan-500 text-sm appearance-none"
-            >
-              <option value="Major">Maj</option>
-              <option value="Minor">min</option>
-            </select>
-          </div>
+          <KeyFields
+            root={keyRoot}
+            quality={keyQuality}
+            onRootChange={(root) => { setKeyRoot(root); setKeyChosen(true); }}
+            onQualityChange={(quality) => { setKeyQuality(quality); setKeyChosen(true); }}
+          />
         </div>
 
         <div>
@@ -397,22 +510,44 @@ With sections clearly marked`);
             label="Disposition des accords"
             size="sm"
             value={displayMode}
-            onChange={setDisplayMode}
+            onChange={changeDisplayMode}
             options={[{ value: 'classic', label: 'Classique' }, { value: 'columns', label: 'Colonnes' }]}
           />
         </div>
         {formatMismatch && (
-          <div className="flex flex-wrap items-center gap-3 p-3 mb-2 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-100 dark:bg-slate-950 text-sm text-slate-600 dark:text-slate-300">
+          <div className={noticeCls}>
             <span className="flex-1 min-w-[200px]">
               Le texte est écrit en {writtenFormat === 'columns' ? 'colonnes' : 'classique'}. La chanson s'affichera en {isColumns ? 'colonnes' : 'classique'} ; vous pouvez aussi réécrire le texte dans ce format.
               {!isColumns && ' Les accords seront répartis régulièrement au-dessus des paroles, à ajuster à la main.'}
             </span>
-            <button type="button" onClick={convertContent} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-semibold hover:border-slate-500">
+            <button type="button" onClick={convertContent} className={noticeBtn}>
               <ArrowRightLeft size={14} /> Convertir en {isColumns ? 'colonnes' : 'classique'}
             </button>
             <button type="button" onClick={() => setDisplayMode(writtenFormat)} className="h-9 px-2 font-semibold text-slate-600 dark:text-slate-400 underline underline-offset-[3px] decoration-1">
               Afficher en {writtenFormat === 'columns' ? 'colonnes' : 'classique'}
             </button>
+          </div>
+        )}
+        <ChordPalette songKey={currentKey} input={chordInput} onInputChange={setChordInput} onInsert={insertChord} />
+        {bareChordLines > 0 && (
+          <div className={noticeCls}>
+            <span className="flex-1 min-w-[200px]">
+              {bareChordLines === 1 ? '1 ligne contient' : `${bareChordLines} lignes contiennent`} des accords sans crochets.
+            </span>
+            <button type="button" onClick={addBrackets} className={noticeBtn}><Brackets size={14} /> Ajouter les crochets</button>
+          </div>
+        )}
+        {degrees.length > 0 && (
+          <div className={noticeCls}>
+            <span className="flex-1 min-w-[200px]">
+              {degreesAreChords
+                ? keyChosen ? <>Degrés enregistrés en accords, ton de {currentKey} : </> : <>Degrés à convertir (le ton sera demandé) : </>
+                : <>Degrés trouvés dans le texte, non convertis : </>}
+              <span className="font-mono font-semibold">
+                {degrees.slice(0, 6).map(d => (keyChosen ? `${d} → ${degreeToChord(d, currentKey)}` : d)).join(', ')}{degrees.length > 6 && '…'}
+              </span>
+            </span>
+            <button type="button" onClick={convertDegrees} className={noticeBtn}><ArrowRightLeft size={14} /> Convertir en accords</button>
           </div>
         )}
         {showPanes && panes ? (
@@ -424,6 +559,8 @@ With sections clearly marked`);
             <div className="h-96 overflow-y-auto">
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(7rem,35%)] min-h-full text-xs sm:text-sm" style={ROW_GUIDES}>
                 <textarea
+                  ref={lyricsRef}
+                  onFocus={() => setLastField('lyrics')}
                   id="song-content"
                   aria-label="Paroles et sections"
                   wrap="off"
@@ -435,6 +572,8 @@ With sections clearly marked`);
                   placeholder={`Refrain\nComme un souffle fragile,\nTa parole se donne.`}
                 />
                 <textarea
+                  ref={chordsRef}
+                  onFocus={() => setLastField('chords')}
                   aria-label="Accords de la ligne"
                   wrap="off"
                   rows={paneRows}
@@ -450,6 +589,8 @@ With sections clearly marked`);
         ) : (
         <div className="relative">
           <textarea
+            ref={contentRef}
+            onFocus={() => setLastField('content')}
             id="song-content"
             required
             value={content}
@@ -500,6 +641,19 @@ This is how you write a song...`}
           Enregistrer
         </button>
       </div>
+      {pendingKeyAction && (
+        <Modal
+          title="Dans quel ton est la chanson ?"
+          onClose={() => setPendingKeyAction(null)}
+          footer={<>
+            <button type="button" onClick={() => setPendingKeyAction(null)} className={secondaryBtn}>Annuler</button>
+            <button type="button" onClick={confirmKey} className={`${primaryBtn} !h-10`}>Continuer</button>
+          </>}
+        >
+          <p className="m-0 text-sm text-slate-600 dark:text-slate-400">Les degrés sont convertis en accords selon ce ton. Le degré 1 est la tonique.</p>
+          <KeyFields root={keyRoot} quality={keyQuality} onRootChange={setKeyRoot} onQualityChange={setKeyQuality} />
+        </Modal>
+      )}
     </form>
   );
 };

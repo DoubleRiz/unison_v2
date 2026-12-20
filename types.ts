@@ -21,6 +21,8 @@ export interface Song {
   genres?: string[];
   tags?: string[];
   forked_from?: string | null;
+  /** Date d'ajout (ISO). */
+  created_at?: string;
   /** Mode chosen by the creator. null: deduced from the content. */
   displayMode?: SongDisplayMode | null;
 }

@@ -32,6 +32,7 @@ export const mapSongListRow = (row: any, favoriteIds: Set<string>): Song => ({
   genres: row.genres || [],
   tags: row.tags || [],
   forked_from: row.forked_from,
+  created_at: row.created_at,
 });
 
 /** Une chanson dont le contenu reste à charger. */

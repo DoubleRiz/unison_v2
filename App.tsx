@@ -13,7 +13,7 @@ import SetlistEditor from './components/SetlistEditor';
 import GroupManager from './components/GroupManager';
 import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
-import AdvancedSearch from './components/AdvancedSearch';
+import AdvancedSearch, { LibrarySort } from './components/AdvancedSearch';
 import HelpPage from './components/HelpPage';
 import ContactPage from './components/ContactPage';
 import LegalPage from './components/LegalPage';
@@ -57,6 +57,7 @@ const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<'landing' | 'main' | 'editor' | 'profile' | 'setlists' | 'groups' | 'search' | 'help' | 'contact' | 'privacy' | 'legal' | 'chord-dictionary' | 'progressions' | 'email-confirmed' | 'reset-password' | 'changelog'>('landing');
   const [initialSearchQuery, setInitialSearchQuery] = useState('');
   const [libraryFilter, setLibraryFilter] = useState<'all' | 'favorites'>('all');
+  const [librarySort, setLibrarySort] = useState<LibrarySort>('title');
   const [transpose, setTranspose] = useState(0);
   const [notationMode, setNotationMode] = useState<NotationMode>(NotationMode.LETTERS);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -301,9 +302,10 @@ const App: React.FC = () => {
     setTranspose(0);
   };
 
-  const openLibrary = (query = '', favoritesOnly = false) => {
+  const openLibrary = (query = '', favoritesOnly = false, sort: LibrarySort = 'title') => {
     setInitialSearchQuery(query);
     setLibraryFilter(favoritesOnly ? 'favorites' : 'all');
+    setLibrarySort(sort);
     setCurrentView('search');
   };
 
@@ -360,6 +362,7 @@ const App: React.FC = () => {
           onSelectSong={openSong}
           onNavigate={setCurrentView}
           onOpenLibrary={(fav) => openLibrary('', !!fav)}
+          onOpenLatest={() => openLibrary('', false, 'recent')}
         />
       );
     }
@@ -398,6 +401,8 @@ const App: React.FC = () => {
           favoriteIds={favoriteIds}
           onToggleFavorite={session ? handleToggleFavorite : undefined}
           onFavoritesOnlyChange={(v) => setLibraryFilter(v ? 'favorites' : 'all')}
+          sort={librarySort}
+          onSortChange={setLibrarySort}
           onSelectSong={(id) => {
             openSong(id);
             setInitialSearchQuery(''); 

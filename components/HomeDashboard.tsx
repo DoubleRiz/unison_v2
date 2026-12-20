@@ -10,6 +10,7 @@ interface HomeDashboardProps {
   onSelectSong: (id: string) => void;
   onNavigate: (view: any) => void;
   onOpenLibrary: (favoritesOnly?: boolean) => void;
+  onOpenLatest: () => void;
 }
 
 const SET_COLORS = ['#2440D6', '#F5B83D', '#6D3FC8', '#2C7A4B', '#0E7C86', '#D3402A'];
@@ -31,7 +32,7 @@ const fmtDate = (iso?: string) => {
   }
 };
 
-const HomeDashboard: React.FC<HomeDashboardProps> = ({ session, songs, groups, onSelectSong, onNavigate, onOpenLibrary }) => {
+const HomeDashboard: React.FC<HomeDashboardProps> = ({ session, songs, groups, onSelectSong, onNavigate, onOpenLibrary, onOpenLatest }) => {
   const [setlists, setSetlists] = useState<(Setlist & { song_count?: number })[]>([]);
 
   useEffect(() => {
@@ -53,7 +54,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({ session, songs, groups, o
   const name = session?.user?.user_metadata?.full_name || session?.user?.user_metadata?.username || session?.user?.email?.split('@')[0] || '';
   const firstName = name.split(' ')[0];
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const latest = songs.slice(0, 6);
+  const latest = [...songs].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 6);
   const favorites = songs.filter(s => s.is_favorite);
   const lastSetlist = setlists[0];
   const groupName = (id?: string | null) => groups.find(g => g.id === id)?.name;
@@ -95,7 +96,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({ session, songs, groups, o
         <section aria-labelledby="t-new" className="flex-[999_1_460px] min-w-0 flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="t-new" className="m-0 font-display font-bold text-[21px]">Dernières chansons</h2>
-            <button type="button" onClick={() => onOpenLibrary()} className="text-sm font-semibold underline underline-offset-[3px] decoration-1">Toute la bibliothèque</button>
+            <button type="button" onClick={onOpenLatest} className="text-sm font-semibold underline underline-offset-[3px] decoration-1">Tous les derniers ajouts</button>
           </div>
           <div className="border-t-[1.5px] border-ink dark:border-slate-300">
             {latest.length === 0 && (

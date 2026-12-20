@@ -15,7 +15,11 @@ interface AdvancedSearchProps {
   favoriteIds?: Set<string>;
   onToggleFavorite?: (songId: string, isFav: boolean) => void;
   onFavoritesOnlyChange?: (value: boolean) => void;
+  sort?: LibrarySort;
+  onSortChange?: (value: LibrarySort) => void;
 }
+
+export type LibrarySort = 'title' | 'recent';
 
 const normalize = (str: string) => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const firstLetter = (str: string) => {
@@ -33,7 +37,9 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
   favoritesOnly = false,
   favoriteIds,
   onToggleFavorite,
-  onFavoritesOnlyChange
+  onFavoritesOnlyChange,
+  sort = 'title',
+  onSortChange
 }) => {
   const [selectedLetter, setSelectedLetter] = useState('');
   const [localFavs, setLocalFavs] = useState<Set<string>>(favoriteIds || new Set());
@@ -74,7 +80,7 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       }
         
       const { data, error } = await query
-        .select('id, user_id, title, artist, bpm, original_key, youtube_url, audio_url, is_public, shared_with_group_id, genres, tags')
+        .select('id, user_id, title, artist, bpm, original_key, youtube_url, audio_url, is_public, shared_with_group_id, genres, tags, created_at')
         .order('title', { ascending: true });
 
       if (error) throw error;
@@ -93,7 +99,8 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
             is_public: s.is_public,
             shared_with_group_id: s.shared_with_group_id,
             genres: s.genres || [],
-            tags: s.tags || []
+            tags: s.tags || [],
+            created_at: s.created_at
         }));
         setSongs(mapped);
       }
@@ -115,7 +122,7 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
     return Array.from(tags).sort();
   }, [songs]);
 
-  const filteredSongs = songs.filter(song => {
+  const matchingSongs = songs.filter(song => {
     const q = normalize(searchTitle);
     const matchesTitle = !q || normalize(song.title).includes(q) || normalize(song.artist || '').includes(q);
     const matchesArtist = selectedArtist ? song.artist === selectedArtist : true;
@@ -126,6 +133,10 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 
     return matchesTitle && matchesArtist && matchesGenre && matchesTag && matchesLetter && matchesFav;
   });
+  // Les chansons arrivent triées par titre ; « Plus récentes » les classe par date d'ajout.
+  const filteredSongs = sort === 'recent'
+    ? [...matchingSongs].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+    : matchingSongs;
 
   const handleRandomSong = () => {
     if (filteredSongs.length === 0) return;
@@ -157,7 +168,7 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
   const visibility = (song: Song) => song.is_public ? 'Public' : song.shared_with_group_id ? 'Groupe' : 'Privée';
 
   // Reset page when filters change
-  useEffect(() => { setPage(1); }, [searchTitle, selectedArtist, selectedGenre, selectedTag, selectedLetter, favoritesOnly]);
+  useEffect(() => { setPage(1); }, [searchTitle, selectedArtist, selectedGenre, selectedTag, selectedLetter, favoritesOnly, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filteredSongs.length / PAGE_SIZE));
   const pageSongs = filteredSongs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -246,6 +257,15 @@ const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
             {uniqueTags.map(t => <option key={t} value={t}>#{t}</option>)}
           </select>
         </label>
+        {onSortChange && (
+          <label className="flex-1 sm:flex-none">
+            <span className="sr-only">Trier</span>
+            <select value={sort} onChange={(e) => onSortChange(e.target.value as LibrarySort)} className={`${selectCls(false)} w-full`} style={chevron}>
+              <option value="title">Titre (A à Z)</option>
+              <option value="recent">Plus récentes</option>
+            </select>
+          </label>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm min-h-[30px]">

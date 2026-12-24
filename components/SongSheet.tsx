@@ -12,6 +12,24 @@ import ChordTooltip from './ChordTooltip';
 import { jsPDF } from 'jspdf';
 import { registerPdfFonts, normalizePdfText, fallbackPdfText, PDF_FONT } from '../utils/pdfFonts';
 
+/** Texte brut avec les adresses http(s) cliquables. La ponctuation finale reste hors du lien. */
+const linkifyText = (text: string): React.ReactNode[] =>
+  text.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]»])/g).map((part, i) =>
+    i % 2 === 1 ? (
+      <a
+        key={i}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-cyan-600 dark:text-cyan-400 underline underline-offset-2 break-all"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
+
 interface SongSheetProps {
   song: Song;
   transposeSemitones: number;
@@ -750,7 +768,7 @@ const SongSheet: React.FC<SongSheetProps> = ({
           {song.notes && song.notes.trim() && (
             <section className="flex flex-col gap-2 p-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-100 dark:bg-slate-950">
               <h2 className="m-0 font-sans text-xs font-semibold uppercase text-slate-500 dark:text-slate-400" style={{ letterSpacing: '0.08em' }}>Notes</h2>
-              <p className="m-0 whitespace-pre-wrap text-slate-600 dark:text-slate-300">{song.notes}</p>
+              <p className="m-0 whitespace-pre-wrap text-slate-600 dark:text-slate-300">{linkifyText(song.notes)}</p>
             </section>
           )}
         </article>

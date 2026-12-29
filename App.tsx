@@ -33,7 +33,7 @@ import {
   X
 } from 'lucide-react';
 import { LogoMark } from './components/ui/Brand';
-import { Toaster, notifyError } from './components/ui/Toast';
+import { Toaster, UserFacingError, notifyError } from './components/ui/Toast';
 import { Modal } from './components/ui/Modal';
 import { secondaryBtn } from './components/ui/styles';
 
@@ -183,7 +183,8 @@ const App: React.FC = () => {
     loading, 
     publicSongData, 
     isAdmin,
-    loadSongDetails
+    loadSongDetails,
+    refreshSong
   } = useAppData(session, authReady, currentView, currentSongId);
 
   const handleToggleFavorite = async (songId: string, isFav: boolean) => {
@@ -234,7 +235,7 @@ const App: React.FC = () => {
         const { data, error } = await supabase.from('songs').insert([dbSong]).select().single();
         if (error) throw error;
         const newSong: Song = { ...songData, id: data.id, user_id: session.user.id, is_favorite: false };
-        setSongs([newSong, ...songs]);
+        setSongs(prev => [newSong, ...prev]);
         setCurrentSongId(data.id);
       } else {
         // Seul le propriétaire (ou un admin) peut changer la visibilité et le groupe.
@@ -242,9 +243,17 @@ const App: React.FC = () => {
           delete dbSong.is_public;
           delete dbSong.shared_with_group_id;
         }
-        const { error } = await supabase.from('songs').update(dbSong).eq('id', songData.id);
+        // Une modification bloquée par la RLS (session expirée, droits perdus) ne renvoie pas d'erreur :
+        // seule l'absence de ligne modifiée la révèle.
+        const { data, error } = await supabase.from('songs').update(dbSong).eq('id', songData.id).select('id');
         if (error) throw error;
-        setSongs(songs.map(s => s.id === songData.id ? { ...songData, user_id: s.user_id || session.user.id, is_favorite: s.is_favorite } : s));
+        if (!data || data.length === 0) {
+          const { data: auth } = await supabase.auth.getSession();
+          throw new UserFacingError(auth.session
+            ? 'La chanson n\'a pas été enregistrée : vous n\'avez pas le droit de la modifier, ou elle a été supprimée.'
+            : 'La chanson n\'a pas été enregistrée : votre session n\'est plus active. Vérifiez votre connexion et réessayez ; sinon, copiez votre texte puis reconnectez-vous.');
+        }
+        setSongs(prev => prev.map(s => s.id === songData.id ? { ...songData, user_id: s.user_id || session.user.id, is_favorite: s.is_favorite } : s));
       }
       if (onSuccess) onSuccess(); else setCurrentView('main');
     } catch (error: any) {
@@ -321,11 +330,29 @@ const App: React.FC = () => {
     ? (songs.find(s => s.id === currentSongId) || null)
     : publicSongData;
 
+  // Mêmes règles que la RLS (songs_update) : propriétaire, membre du groupe de partage ou admin.
+  const canEditCurrentSong = !!session && !!currentSong && (
+    currentSong.user_id === session.user.id || isAdmin || groups.some(g => g.id === currentSong.shared_with_group_id)
+  );
+
   // La liste ne contient que les métadonnées : on charge le texte à l'ouverture.
   const currentSongNeedsContent = !!currentSong && needsContent(currentSong);
   useEffect(() => {
     if (currentSong && currentSongNeedsContent) loadSongDetails([currentSong]);
   }, [currentSong?.id, currentSongNeedsContent]);
+
+  // À l'affichage d'une chanson (et au retour dans l'app), relit la version enregistrée :
+  // elle a pu être modifiée sur un autre appareil pendant que l'app restait ouverte.
+  useEffect(() => {
+    if (!session || currentView !== 'main' || !currentSongId) return;
+    let cancelled = false;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') refreshSong(currentSongId, () => cancelled);
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => { cancelled = true; document.removeEventListener('visibilitychange', refresh); };
+  }, [session?.user?.id, currentView, currentSongId, refreshSong]);
 
   const songLoadingState = (
     <div className="min-h-[60vh] flex items-center justify-center text-slate-500 text-sm">
@@ -468,7 +495,7 @@ const App: React.FC = () => {
           session={session}
           isAdmin={isAdmin}
           onOpenAuth={() => setShowAuthModal(true)}
-          onEdit={() => setCurrentView('editor')}
+          onEdit={canEditCurrentSong ? () => setCurrentView('editor') : undefined}
           onDelete={handleDeleteSong}
           onTransposeChange={changeTranspose}
           onTransposeReset={() => setTranspose(0)}

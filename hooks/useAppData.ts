@@ -170,6 +170,21 @@ export const useAppData = (session: any, authReady: boolean, currentView: string
     return targets.map(complete);
   }, []);
 
+  /** Relit une chanson en base et remplace la copie locale, sauf si `isStale` est devenu vrai entre-temps. */
+  const refreshSong = useCallback(async (id: string, isStale: () => boolean) => {
+    const { data, error } = await supabase
+      .from('songs')
+      .select(`${SONG_LIST_COLUMNS}, content, notes`)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) { console.error('Error refreshing song:', error.message); return; }
+    if (!data || isStale()) return;
+    const row = data as any;
+    setSongs(prev => prev.map(s => s.id === id
+      ? { ...mapSongListRow(row, new Set()), is_favorite: s.is_favorite, content: row.content || '', notes: row.notes || undefined, contentLoaded: true }
+      : s));
+  }, []);
+
   // Chargement initial, puis à chaque connexion / déconnexion.
   // `loading` reste vrai jusqu'à la première page de chansons, les groupes et le profil ;
   // les rechargements suivants ne réaffichent pas l'écran de chargement.
@@ -197,6 +212,7 @@ export const useAppData = (session: any, authReady: boolean, currentView: string
     isAdmin,
     fetchSongs,
     fetchGroups,
-    loadSongDetails
+    loadSongDetails,
+    refreshSong
   };
 };

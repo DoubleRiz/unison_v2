@@ -10,7 +10,7 @@ import {
   TextEdit, bracketChordLines, countBareChordLines, degreeToChord, degreesToChords, findDegrees, findPaneDegrees,
   insertChordEdit, insertPaneEdit, paneDegreesToChords,
 } from '../utils/degrees';
-import { convertSongContent, detectSongFormat, joinColumns, songChordList, splitColumns, syncPaneLines } from '../utils/chordColumns';
+import { convertSongContent, detectSongFormat, joinColumns, pasteChordLines, songChordList, splitColumns, syncPaneLines } from '../utils/chordColumns';
 
 interface SongEditorProps {
   initialSong?: Song | null;
@@ -144,7 +144,8 @@ With sections clearly marked`);
       setSelectedGenres([]);
       setTags([]);
     }
-  }, [initialSong]);
+    // Only when another song is opened: the same song reloaded in the background must not erase what is being typed.
+  }, [initialSong?.id]);
 
   const toggleGenre = (genre: string) => {
     if (selectedGenres.includes(genre)) {
@@ -205,15 +206,31 @@ With sections clearly marked`);
     }
   }, [showPanes, content]);
 
+  // True while chord lines are being pasted: the lyrics then stay where they are.
+  const pastingChords = useRef(false);
+
   const editPane = (side: keyof Panes, value: string) => {
     if (!panes) return;
     const other: keyof Panes = side === 'lyrics' ? 'chords' : 'lyrics';
     const after = value.split('\n');
-    const next = { [side]: after, [other]: syncPaneLines(panes[side], after, panes[other]) } as Panes;
+    const next = { [side]: after, [other]: pastingChords.current ? panes[other] : syncPaneLines(panes[side], after, panes[other]) } as Panes;
     const joined = joinColumns(next.lyrics, next.chords);
     lastJoined.current = joined;
     setPanes(next);
     setContent(joined);
+  };
+  // Text copied elsewhere often ends with a line break: pasted as is, it would push the lyrics down.
+  const pasteChords = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const text = e.clipboardData.getData('text/plain');
+    if (!/[\r\n]/.test(text)) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    pastingChords.current = true;
+    try {
+      editTextarea(el, pasteChordLines(el.value, el.selectionStart, el.selectionEnd, text));
+    } finally {
+      pastingChords.current = false;
+    }
   };
   const paneRows = Math.max(16, panes?.lyrics.length ?? 0, panes?.chords.length ?? 0);
   const paneClass = 'block w-full bg-transparent px-3 sm:px-4 py-4 font-mono text-xs sm:text-sm focus:outline-none resize-none overflow-y-hidden whitespace-pre';
@@ -579,6 +596,7 @@ With sections clearly marked`);
                   rows={paneRows}
                   style={PANE_LINE}
                   value={panes.chords.join('\n')}
+                  onPaste={pasteChords}
                   onChange={(e) => editPane('chords', e.target.value)}
                   className={`${paneClass} border-l-2 border-slate-300 dark:border-slate-700 text-cyan-600 dark:text-cyan-400 font-semibold`}
                   placeholder={`\nEm  Am\nB7  Em`}

@@ -4,6 +4,7 @@ import {
   detectSongFormat,
   parseSongRows,
   joinColumns,
+  pasteChordLines,
   songChordList,
   splitColumns,
   syncPaneLines,
@@ -166,5 +167,31 @@ describe('two-pane column editor', () => {
   it('removes the matching line, merging its chords upward', () => {
     expect(syncPaneLines(['a', 'b', 'c'], ['ab', 'c'], ['C', 'G', 'D'])).toEqual(['C  G', 'D']);
     expect(syncPaneLines(['a', '', 'c'], ['a', 'c'], ['C', '', 'D'])).toEqual(['C', 'D']);
+  });
+});
+
+describe('pasting chord lines', () => {
+  const paste = (value: string, start: number, end: number, text: string) => {
+    const edit = pasteChordLines(value, start, end, text);
+    return value.slice(0, edit.start) + edit.text + value.slice(edit.end);
+  };
+
+  it('ignores the line breaks around a single line', () => {
+    expect(paste('\nC\n\nD', 3, 3, 'Em  Am\r\n')).toBe('\nC\nEm  Am\nD');
+    expect(paste('C\n\nD', 2, 2, '\nEm\n\n')).toBe('C\nEm\nD');
+  });
+
+  it('fills the rows below without shifting them', () => {
+    expect(paste('\n\n\nD', 0, 0, 'C\nG\nAm\n')).toBe('C\nG\nAm\nD');
+    expect(paste('\nF\nD', 0, 0, 'C\nG')).toBe('C\nF  G\nD');
+  });
+
+  it('keeps the number of rows when replacing a selection', () => {
+    expect(paste('C\nG\nAm\nD', 0, 6, 'Em\n')).toBe('Em\n\n\nD');
+    expect(paste('C\nG\nD', 0, 3, 'Em\nF\n')).toBe('Em\nF\nD');
+  });
+
+  it('adds rows past the end only', () => {
+    expect(paste('C', 1, 1, 'G\nD\nA')).toBe('CG\nD\nA');
   });
 });

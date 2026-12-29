@@ -310,3 +310,34 @@ export const syncPaneLines = (before: string[], after: string[], other: string[]
   }
   return next;
 };
+
+/**
+ * Edit pasting several lines in the chords pane: each one goes on its own row, from the cursor down,
+ * without adding rows in between, so the chords below stay next to their lyrics. Chords already on
+ * a row are kept, before the pasted ones. Rows are only added past the end of the text.
+ */
+export const pasteChordLines = (value: string, start: number, end: number, text: string): { start: number; end: number; text: string } => {
+  let pasted = text.split(/\r\n?|\n/).map(l => l.trim());
+  while (pasted.length > 0 && pasted[pasted.length - 1] === '') pasted.pop();
+  // A single line copied with line breaks around it.
+  if (pasted.filter(l => l !== '').length === 1) pasted = pasted.filter(l => l !== '');
+  if (pasted.length === 0) pasted = [''];
+
+  const from = value.slice(0, start).lastIndexOf('\n') + 1;
+  const removedBreaks = value.slice(start, end).split('\n').length - 1;
+  const endOfLine = value.indexOf('\n', end);
+  const tail = value.slice(end, endOfLine === -1 ? value.length : endOfLine);
+  const below = endOfLine === -1 ? [] : value.slice(endOfLine + 1).split('\n');
+  const head = value.slice(from, start);
+
+  // Selected rows are emptied, not removed.
+  const rows = removedBreaks === 0
+    ? [head + pasted[0] + tail]
+    : [head + pasted[0], ...Array(removedBreaks - 1).fill(''), tail];
+  const touched = Math.max(rows.length, pasted.length);
+  while (rows.length < touched) rows.push(below.shift() ?? '');
+  for (let i = 1; i < pasted.length; i++) rows[i] = [rows[i], pasted[i]].filter(l => l.trim() !== '').join('  ');
+
+  const rowsInValue = value.slice(from).split('\n').slice(0, touched);
+  return { start: from, end: from + rowsInValue.join('\n').length, text: rows.join('\n') };
+};
